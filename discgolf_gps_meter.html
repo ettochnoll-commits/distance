@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Discgolf Avståndsmätare</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --purple: #a855f7;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .back-link:hover { color: var(--text); }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0;
+    }
+
+    .gps-badge {
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.good { background: var(--green); }
+    .dot.ok { background: var(--yellow); }
+    .dot.poor { background: var(--red); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .permission-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .permission-box.visible { display: block; }
+    .permission-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .distance-box {
+      text-align: center;
+      padding: 20px 12px;
+    }
+
+    .mode-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      margin-bottom: 10px;
+    }
+    .mode-pill.active-range {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+    }
+
+    .distance-value {
+      font-size: 3.8rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .distance-unit {
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .angle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .angle-btn {
+      padding: 12px 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .angle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .controls-secondary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-primary, .btn-save-next, .btn-stop, .btn-secondary {
+      padding: 13px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--green); color: #052e16; }
+    .btn-save-next { background: var(--accent); color: #fff; }
+    .btn-stop { background: var(--red); color: #fff; }
+    .btn-primary:disabled, .btn-save-next:disabled, .btn-stop:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+
+    .angle-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+    .angle-badge.hyzerflip {
+      background: rgba(168, 85, 247, 0.22);
+      color: #d8b4fe;
+    }
+
+    .history-dist {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--green);
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-nav">
+      <a href="index.html" class="back-link">‹ Till Jonas Discgolf</a>
+    </div>
+
+    <div class="header">
+      <h1>Discgolf GPS-mätare</h1>
+      <div class="gps-badge" id="gpsBadge">
+        <span class="dot" id="gpsDot"></span>
+        <span id="gpsText">Väntar på GPS…</span>
+      </div>
+    </div>
+
+    <div class="permission-box" id="permissionBox">
+      <strong>GPS-åtkomst nekad</strong>
+      <div id="permissionDetails" style="margin-top:4px;">
+        Kontrollera att sidan öppnas via <strong>HTTPS</strong> och att platsbehörighet är tillåten för webbläsaren (på iPhone även under <em>Platstjänster → Safari-webbplatser</em>).
+      </div>
+      <div class="permission-actions">
+        <button type="button" class="btn-secondary" id="retryGpsBtn">Försök igen</button>
+      </div>
+    </div>
+
+    <div class="card distance-box">
+      <div class="mode-pill" id="modePill">Redo för start</div>
+      <div>
+        <span class="distance-value" id="distanceValue">0.0</span>
+        <span class="distance-unit">m</span>
+      </div>
+      <div class="status-text" id="statusText">Tryck på Starta pass för att låsa tee/startposition.</div>
+    </div>
+
+    <div class="card">
+      <label for="discSelect">Välj disc</label>
+      <select id="discSelect">
+        <optgroup label="Fairway Drivers">
+          <option value="Saint (Opto, Latitude 64°)">Saint – Opto (9 | 7 | -1 | 2)</option>
+          <option value="Stag (VIP Air, Westside Discs)">Stag – VIP Air (8 | 6 | -1 | 2)</option>
+          <option value="Dragon (DX, Innova)">Dragon – DX (8 | 5 | -2 | 2)</option>
+          <option value="River (Opto, Latitude 64°)">River – Opto (7 | 7 | -1 | 1)</option>
+          <option value="River (Zero Pro, Latitude 64°)">River – Zero Pro (7 | 7 | -1 | 1)</option>
+          <option value="UFO (Star Bat, X-Com)">UFO – Star Bat (7 | 7 | -1 | 1)</option>
+          <option value="Servo (Eclipse, MVP)">Servo – Eclipse Glow (6.5 | 5 | -1 | 2)</option>
+          <option value="Leopard (Champion, Innova)">Leopard – Champion (6 | 5 | -2 | 1)</option>
+          <option value="Leopard (Star, Innova)">Leopard – Star (6 | 5 | -2 | 1)</option>
+        </optgroup>
+        <optgroup label="Midranges">
+          <option value="Stig (K1 Line, Kastaplast)">Stig – K1 Line (6 | 5 | -2 | 1)</option>
+          <option value="Fuse (Retro, Latitude 64°)">Fuse – Retro (5 | 6 | -1 | 0)</option>
+          <option value="Fuse (Opto Ice, Latitude 64°)">Fuse – Opto Ice (5 | 6 | -1 | 0)</option>
+          <option value="Svea (K3 Hard, Kastaplast)">Svea – K3 Hard (5 | 6 | -1 | 0)</option>
+          <option value="Reactor (Fission, MVP)">Reactor – Fission (5 | 5 | -0.5 | 1.5)</option>
+          <option value="Buzzz (Z Line, Discraft)">Buzzz – Z Line (5 | 4 | -1 | 1)</option>
+          <option value="Buzzz SS (Z Glo, Discraft)">Buzzz SS – Z Glo (5 | 4 | -2 | 1)</option>
+          <option value="Cro (R-Pro, Innova)">Cro – R-Pro (5 | 3 | 0 | 2)</option>
+          <option value="Cobra (DX, Innova)">Cobra – DX (4 | 5 | -2 | 2)</option>
+        </optgroup>
+        <optgroup label="Putt & Approach">
+          <option value="Pure (Zero Medium Grå, Latitude 64°)">Pure – Zero Medium Grå (3 | 3 | -1 | 1)</option>
+          <option value="Pure (Zero Medium Rosa, Latitude 64°)">Pure – Zero Medium Rosa (3 | 3 | -1 | 1)</option>
+          <option value="Keystone (Zero Hard, Latitude 64°)">Keystone – Zero Hard (2 | 5 | -1 | 1)</option>
+          <option value="Gui (Tiger Lite, Yikun)">Gui – Tiger Lite (2 | 3 | 0 | 2)</option>
+          <option value="Sten (K4 Line, Kastaplast)">Sten – K4 Line (1 | 3 | 0 | 0)</option>
+          <option value="Berg (K3 Line Grön, Kastaplast)">Berg – K3 Line Grön (1 | 1 | 0 | 2)</option>
+          <option value="Berg (K3 Line Orange, Kastaplast)">Berg – K3 Line Orange (1 | 1 | 0 | 2)</option>
+          <option value="Berg (K1 Soft Vit, Kastaplast)">Berg – K1 Soft Vit (1 | 1 | 0 | 2)</option>
+        </optgroup>
+        <optgroup label="Övrigt">
+          <option value="Annan disc / okänd">Annan disc / okänd</option>
+        </optgroup>
+      </select>
+
+      <label>Kastvinkel</label>
+      <div class="angle-grid" id="angleGrid">
+        <button type="button" class="angle-btn" data-angle="Hyzer">Hyzer</button>
+        <button type="button" class="angle-btn active" data-angle="Flat">Flat</button>
+        <button type="button" class="angle-btn" data-angle="Anhyzer">Anhyzer</button>
+        <button type="button" class="angle-btn" data-angle="Hyzerflip">Hyzerflip</button>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn-primary" id="startBtn">Starta pass</button>
+        <button type="button" class="btn-save-next" id="saveNextBtn" disabled>Spara kast & fortsätt</button>
+      </div>
+      <div class="controls-secondary">
+        <button type="button" class="btn-stop" id="stopBtn" disabled>Avsluta pass</button>
+        <button type="button" class="btn-secondary" id="undoBtn" style="padding:13px;" disabled>Ångra senaste</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="history-header">
+        <label style="margin:0;">Sparade kast (<span id="countText">0</span>)</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-secondary" id="exportBtn">Exportera CSV</button>
+          <button type="button" class="btn-secondary" id="clearBtn">Rensa</button>
+        </div>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    let watchId = null;
+    let startPos = null;
+    let currentPos = null;
+    let selectedAngle = 'Flat';
+    let isSessionActive = false;
+    let sessionThrows = 0;
+    let history = JSON.parse(localStorage.getItem('discgolf_throws') || '[]');
+
+    const gpsDot = document.getElementById('gpsDot');
+    const gpsText = document.getElementById('gpsText');
+    const permissionBox = document.getElementById('permissionBox');
+    const permissionDetails = document.getElementById('permissionDetails');
+    const retryGpsBtn = document.getElementById('retryGpsBtn');
+    const modePill = document.getElementById('modePill');
+    const distanceValue = document.getElementById('distanceValue');
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const saveNextBtn = document.getElementById('saveNextBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const discSelect = document.getElementById('discSelect');
+    const historyList = document.getElementById('historyList');
+    const countText = document.getElementById('countText');
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateGpsUi(accuracy) {
+      permissionBox.classList.remove('visible');
+      const rounded = Math.round(accuracy);
+      gpsText.textContent = `± ${rounded} m`;
+      gpsDot.className = 'dot ' + (accuracy <= 5 ? 'good' : accuracy <= 12 ? 'ok' : 'poor');
+    }
+
+    function startTracking() {
+      if (!navigator.geolocation) {
+        statusText.textContent = 'Geolocation stöds inte i din webbläsare.';
+        return;
+      }
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      gpsText.textContent = 'Söker GPS…';
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          currentPos = pos.coords;
+          updateGpsUi(currentPos.accuracy);
+          if (isSessionActive && startPos) {
+            const dist = haversineMeters(
+              startPos.latitude, startPos.longitude,
+              currentPos.latitude, currentPos.longitude
+            );
+            distanceValue.textContent = dist.toFixed(1);
+          }
+        },
+        (err) => {
+          gpsText.textContent = 'GPS-fel';
+          gpsDot.className = 'dot poor';
+          if (err.code === 1) {
+            permissionDetails.textContent =
+              'Webbläsaren nekade platsåtkomst. Kontrollera HTTPS, behörighet i Chrome samt iOS Platstjänster (inkl. Safari-webbplatser) och tryck Försök igen.';
+            permissionBox.classList.add('visible');
+            statusText.textContent = 'Platsbehörighet saknas eller är blockerad.';
+          } else {
+            statusText.textContent = `GPS-fel (${err.code}): ${err.message}`;
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    }
+
+    function saveCurrentThrow(keepSession) {
+      if (!isSessionActive || !startPos || !currentPos) return;
+      const dist = haversineMeters(
+        startPos.latitude, startPos.longitude,
+        currentPos.latitude, currentPos.longitude
+      );
+      const entry = {
+        date: new Date().toISOString().slice(0, 10),
+        disc: discSelect.value,
+        angle: selectedAngle,
+        distance: Number(dist.toFixed(1)),
+        accuracy: Math.round(currentPos.accuracy)
+      };
+      history.unshift(entry);
+      localStorage.setItem('discgolf_throws', JSON.stringify(history));
+      sessionThrows += 1;
+      renderHistory();
+
+      if (keepSession) {
+        statusText.textContent = `Sparade ${entry.distance} m (${entry.angle}). Fortsätt till nästa disc – tee är fortfarande låst.`;
+      } else {
+        isSessionActive = false;
+        startPos = null;
+        startBtn.disabled = false;
+        saveNextBtn.disabled = true;
+        stopBtn.disabled = true;
+        modePill.textContent = 'Redo för start';
+        modePill.classList.remove('active-range');
+        statusText.textContent = `Pass avslutat (${sessionThrows} kast sparade). Senaste: ${entry.distance} m.`;
+        sessionThrows = 0;
+      }
+    }
+
+    retryGpsBtn.addEventListener('click', startTracking);
+
+    document.querySelectorAll('.angle-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.angle-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedAngle = btn.dataset.angle;
+      });
+    });
+
+    startBtn.addEventListener('click', () => {
+      if (!currentPos) {
+        statusText.textContent = 'Väntar på GPS-signal… prova igen om en sekund.';
+        return;
+      }
+      startPos = { latitude: currentPos.latitude, longitude: currentPos.longitude };
+      isSessionActive = true;
+      sessionThrows = 0;
+      distanceValue.textContent = '0.0';
+      startBtn.disabled = true;
+      saveNextBtn.disabled = false;
+      stopBtn.disabled = false;
+      modePill.textContent = 'Driving Range-läge aktivt';
+      modePill.classList.add('active-range');
+      statusText.textContent = 'Startposition låst. Kasta och gå fram – tryck Spara kast & fortsätt för varje disc.';
+    });
+
+    saveNextBtn.addEventListener('click', () => saveCurrentThrow(true));
+
+    stopBtn.addEventListener('click', () => {
+      if (currentPos && startPos) {
+        saveCurrentThrow(false);
+      } else {
+        isSessionActive = false;
+        startPos = null;
+        startBtn.disabled = false;
+        saveNextBtn.disabled = true;
+        stopBtn.disabled = true;
+        modePill.textContent = 'Redo för start';
+        modePill.classList.remove('active-range');
+        statusText.textContent = 'Pass avslutat.';
+      }
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (!history.length) return;
+      const removed = history.shift();
+      localStorage.setItem('discgolf_throws', JSON.stringify(history));
+      renderHistory();
+      statusText.textContent = `Ångrade senaste kast: ${removed.disc} (${removed.distance} m).`;
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (!history.length) return;
+      const header = 'Datum,Disc,Vinkel,Avstånd (m),GPS-noggrannhet (±m)\n';
+      const rows = history.map((h) =>
+        `"${h.date}","${h.disc}","${h.angle}",${h.distance},${h.accuracy}`
+      ).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'discgolf_langder.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!history.length) return;
+      if (confirm('Rensa alla sparade kast?')) {
+        history = [];
+        localStorage.removeItem('discgolf_throws');
+        renderHistory();
+      }
+    });
+
+    function renderHistory() {
+      countText.textContent = history.length;
+      undoBtn.disabled = history.length === 0;
+      if (!history.length) {
+        historyList.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">Inga sparade kast ännu.</div>';
+        return;
+      }
+      historyList.innerHTML = history.map((h) => {
+        const badgeClass = h.angle === 'Hyzerflip' ? 'angle-badge hyzerflip' : 'angle-badge';
+        return `
+          <div class="history-item">
+            <div>
+              <div><strong>${h.disc}</strong></div>
+              <div class="history-meta">${h.date} • <span class="${badgeClass}">${h.angle}</span> • ±${h.accuracy} m</div>
+            </div>
+            <div class="history-dist">${h.distance} m</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderHistory();
+    startTracking();
+  </script>
+</body>
+</html>
