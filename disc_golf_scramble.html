@@ -21,6 +21,9 @@
       --gold: #d97706;
       --gold-bg: #fef3c7;
       --danger: #dc2626;
+      --team-a: #2d5f3b;
+      --team-b: #1e4d6b;
+      --team-b-light: #e3eff7;
       --space-2xs: 4px;
       --space-xs: 8px;
       --space-s: 12px;
@@ -47,7 +50,7 @@
     }
 
     .app {
-      max-width: 540px;
+      max-width: 580px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -76,6 +79,50 @@
       margin: 0;
       font-size: 13px;
       color: #c2d4c7;
+    }
+
+    .team-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xs);
+    }
+
+    .team-card-btn {
+      font-family: inherit;
+      padding: 12px;
+      border-radius: var(--radius-m);
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: all 0.14s ease;
+    }
+
+    .team-card-btn.active[data-team="A"] {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .team-card-btn.active[data-team="B"] {
+      border-color: var(--team-b);
+      background: var(--team-b-light);
+    }
+
+    .team-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .team-card-meta {
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
     .tabs {
@@ -154,6 +201,11 @@
       color: #ffffff;
     }
 
+    body.team-b-active .hole-pill.active {
+      background: var(--team-b);
+      border-color: var(--team-b);
+    }
+
     .section-title {
       font-size: 16px;
       font-weight: 600;
@@ -176,6 +228,11 @@
     .badge.gold {
       background: var(--gold-bg);
       color: #92400e;
+    }
+
+    .badge.blue {
+      background: var(--team-b-light);
+      color: var(--team-b);
     }
 
     .hint {
@@ -208,6 +265,11 @@
       background: var(--primary);
       border-color: var(--primary);
       color: #ffffff;
+    }
+
+    body.team-b-active .player-btn.selected {
+      background: var(--team-b);
+      border-color: var(--team-b);
     }
 
     .putt-btn.selected {
@@ -253,6 +315,10 @@
       color: #ffffff;
     }
 
+    body.team-b-active .btn-primary {
+      background: var(--team-b);
+    }
+
     .btn-secondary {
       background: var(--surface-subtle);
       color: var(--primary-dark);
@@ -274,14 +340,44 @@
       cursor: not-allowed;
     }
 
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xs);
+    }
+
+    .compare-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-s);
+      padding: 12px;
+      background: var(--surface-subtle);
+    }
+
+    .compare-card.winner {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .compare-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .compare-score {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     th, td {
-      padding: 10px 6px;
+      padding: 9px 5px;
       text-align: left;
       border-bottom: 1px solid var(--border);
     }
@@ -301,40 +397,23 @@
       font-weight: 700;
     }
 
-    .podium {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: var(--space-xs);
-      margin-bottom: var(--space-xs);
-    }
-
-    .podium-card {
-      background: var(--surface-subtle);
-      border-radius: var(--radius-s);
-      padding: 12px 8px;
-      text-align: center;
-    }
-
-    .podium-card.first {
-      background: var(--primary-dark);
-      color: #ffffff;
-    }
-
-    .podium-rank {
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0.85;
-    }
-
-    .podium-name {
-      font-size: 14px;
+    .team-tag {
+      display: inline-block;
+      font-size: 11px;
       font-weight: 700;
-      margin: 2px 0;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      margin-left: 4px;
     }
 
-    .podium-pts {
-      font-size: 16px;
-      font-weight: 700;
+    .team-tag.A {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .team-tag.B {
+      background: var(--team-b-light);
+      color: var(--team-b);
     }
 
     .overview-row {
@@ -382,13 +461,20 @@
       z-index: 100;
     }
 
-    .player-edit-row {
+    .team-config-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-m);
+    }
+
+    .team-name-row {
       display: flex;
       gap: var(--space-xs);
+      align-items: center;
       margin-bottom: var(--space-xs);
     }
 
-    .player-edit-row input {
+    .team-name-row input, .player-edit-row input {
       flex: 1;
       font-family: inherit;
       font-size: 14px;
@@ -396,14 +482,23 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-s);
     }
+
+    .player-edit-row {
+      display: flex;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-xs);
+      align-items: center;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
       <h1>ACEVE LUNCH SCRAMBLE</h1>
-      <p>9 hål • Domarringen • Utslag 2p • Inspel 1p • Ensam putt 2p / Delad 1p</p>
+      <p>2 lag • 9 hål • Domarringen • Utslag 2p • Inspel 1p • Ensam putt 2p / Delad 1p</p>
     </header>
+
+    <div class="team-switcher" id="teamSwitcher"></div>
 
     <nav class="tabs">
       <button type="button" class="tab-btn active" data-tab="play">Spela hål</button>
@@ -420,7 +515,7 @@
           <span id="currentHoleLabel">Hål 1</span>
           <span class="badge">Utslag = 2 p</span>
         </div>
-        <p class="hint">Välj spelaren vars utkast (tee) laget spelar vidare från.</p>
+        <p class="hint" id="activeTeamHint">Aktivt lag: Lag 1</p>
         <div class="player-grid" id="teeGrid"></div>
       </div>
 
@@ -467,11 +562,15 @@
     <!-- TAB: TOPPLISTA -->
     <section id="tab-leaderboard" class="card hidden">
       <div class="section-title">
-        <span>Ställning i realtid</span>
+        <span>Lagkamp</span>
         <span class="badge" id="holesPlayedBadge">0/9 hål</span>
       </div>
 
-      <div class="podium" id="podium"></div>
+      <div class="compare-grid" id="teamCompare"></div>
+
+      <div class="section-title" style="margin-top: 4px;">
+        <span>Individuell topplista (båda lagen)</span>
+      </div>
 
       <table>
         <thead>
@@ -496,17 +595,17 @@
     <!-- TAB: ÖVERSIKT & LAG -->
     <section id="tab-overview" class="card hidden">
       <div class="section-title">
-        <span>Hål-för-hål (H1–H9)</span>
+        <span>Lagnamn & spelare</span>
+      </div>
+      <div class="team-config-grid" id="teamConfig"></div>
+
+      <div class="section-title" style="margin-top: 8px;">
+        <span id="overviewHolesTitle">Hål-för-hål (H1–H9)</span>
       </div>
       <div id="overviewList"></div>
 
-      <div class="section-title" style="margin-top: 8px;">
-        <span>Hantera spelare</span>
-      </div>
-      <div id="playerEditList"></div>
       <div class="actions-row">
-        <button type="button" class="btn btn-secondary" id="addPlayerBtn">+ Lägg till spelare</button>
-        <button type="button" class="btn btn-danger" id="resetBtn">Nollställ runda</button>
+        <button type="button" class="btn btn-danger" id="resetBtn">Nollställ båda lagen</button>
       </div>
     </section>
   </div>
@@ -514,8 +613,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const STORAGE_KEY = 'aceve_lunch_scramble_v2';
-    const DEFAULT_PLAYERS = ['Rickard', 'Conny', 'Johan', 'Markus', 'Nicklas','Niclas','Max','Jonas'];
+    const STORAGE_KEY = 'aceve_lunch_scramble_2teams_v1';
 
     function createEmptyHoles() {
       return Array.from({ length: 9 }, () => ({
@@ -527,21 +625,36 @@
       }));
     }
 
+    function createDefaultState() {
+      return {
+        activeTeam: 'A',
+        currentHole: 0,
+        teams: {
+          A: {
+            name: 'Lag 1',
+            players: ['Rickard', 'Conny', 'Johan'],
+            holes: createEmptyHoles()
+          },
+          B: {
+            name: 'Lag 2',
+            players: ['Markus', 'Nicklas', 'Jonas'],
+            holes: createEmptyHoles()
+          }
+        }
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.players) && Array.isArray(parsed.holes) && parsed.holes.length === 9) {
+          if (parsed.teams && parsed.teams.A && parsed.teams.B) {
             return parsed;
           }
         }
       } catch (e) {}
-      return {
-        players: [...DEFAULT_PLAYERS],
-        holes: createEmptyHoles(),
-        currentHole: 0
-      };
+      return createDefaultState();
     }
 
     let state = loadState();
@@ -560,28 +673,34 @@
       showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function calculateStats() {
+    function calculateTeamStats(teamKey) {
+      const team = state.teams[teamKey];
       const stats = {};
-      state.players.forEach(p => {
-        stats[p] = { name: p, tee: 0, approach: 0, putts: 0, soloPutts: 0, points: 0 };
+      team.players.forEach(p => {
+        stats[p] = { name: p, teamKey, teamName: team.name, tee: 0, approach: 0, putts: 0, soloPutts: 0, points: 0 };
       });
 
       let holesPlayed = 0;
-      state.holes.forEach(h => {
+      let totalPoints = 0;
+
+      team.holes.forEach(h => {
         const hasAny = h.tee || h.approach1 || h.approach2 || h.putts.length > 0;
         if (hasAny) holesPlayed++;
 
         if (h.tee && stats[h.tee]) {
           stats[h.tee].tee += 1;
           stats[h.tee].points += 2;
+          totalPoints += 2;
         }
         if (h.approach1 && stats[h.approach1]) {
           stats[h.approach1].approach += 1;
           stats[h.approach1].points += 1;
+          totalPoints += 1;
         }
         if (h.approach2 && stats[h.approach2]) {
           stats[h.approach2].approach += 1;
           stats[h.approach2].points += 1;
+          totalPoints += 1;
         }
         const validPutts = h.putts.filter(p => stats[p]);
         if (validPutts.length === 1) {
@@ -589,24 +708,56 @@
           stats[p].putts += 1;
           stats[p].soloPutts += 1;
           stats[p].points += 2;
+          totalPoints += 2;
         } else if (validPutts.length >= 2) {
           validPutts.forEach(p => {
             stats[p].putts += 1;
             stats[p].points += 1;
+            totalPoints += 1;
           });
         }
       });
 
-      const list = Object.values(stats).sort((a, b) =>
-        b.points - a.points || b.soloPutts - a.soloPutts || b.tee - a.tee || a.name.localeCompare(b.name, 'sv')
-      );
-      return { list, holesPlayed };
+      return {
+        players: Object.values(stats),
+        holesPlayed,
+        totalPoints
+      };
+    }
+
+    function renderTeamSwitcher() {
+      document.body.classList.toggle('team-b-active', state.activeTeam === 'B');
+      const switcher = document.getElementById('teamSwitcher');
+      switcher.innerHTML = '';
+
+      ['A', 'B'].forEach(key => {
+        const t = state.teams[key];
+        const info = calculateTeamStats(key);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.team = key;
+        btn.className = 'team-card-btn' + (state.activeTeam === key ? ' active' : '');
+        btn.innerHTML = `
+          <div class="team-card-title">
+            <span>${t.name}</span>
+            <span>${info.totalPoints} p</span>
+          </div>
+          <div class="team-card-meta">${info.holesPlayed}/9 hål • ${t.players.length} spelare</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.activeTeam = key;
+          saveState();
+          renderAll();
+        });
+        switcher.appendChild(btn);
+      });
     }
 
     function renderHoleNav() {
+      const team = state.teams[state.activeTeam];
       const nav = document.getElementById('holeNav');
       nav.innerHTML = '';
-      state.holes.forEach((h, i) => {
+      team.holes.forEach((h, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         const done = h.tee || h.approach1 || h.approach2 || h.putts.length > 0;
@@ -622,10 +773,11 @@
     }
 
     function renderSingleSelectGrid(containerId, field) {
+      const team = state.teams[state.activeTeam];
+      const hole = team.holes[state.currentHole];
       const container = document.getElementById(containerId);
-      const hole = state.holes[state.currentHole];
       container.innerHTML = '';
-      state.players.forEach(p => {
+      team.players.forEach(p => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'player-btn' + (hole[field] === p ? ' selected' : '');
@@ -634,16 +786,18 @@
           hole[field] = hole[field] === p ? null : p;
           saveState();
           renderPlayTab();
+          renderTeamSwitcher();
         });
         container.appendChild(btn);
       });
     }
 
     function renderPuttGrid() {
+      const team = state.teams[state.activeTeam];
+      const hole = team.holes[state.currentHole];
       const container = document.getElementById('puttGrid');
-      const hole = state.holes[state.currentHole];
       container.innerHTML = '';
-      state.players.forEach(p => {
+      team.players.forEach(p => {
         const isSelected = hole.putts.includes(p);
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -657,6 +811,7 @@
           }
           saveState();
           renderPlayTab();
+          renderTeamSwitcher();
         });
         container.appendChild(btn);
       });
@@ -680,8 +835,10 @@
     }
 
     function renderPlayTab() {
-      const hole = state.holes[state.currentHole];
+      const team = state.teams[state.activeTeam];
+      const hole = team.holes[state.currentHole];
       document.getElementById('currentHoleLabel').textContent = `Hål ${state.currentHole + 1}`;
+      document.getElementById('activeTeamHint').textContent = `Aktivt lag: ${team.name} – välj spelaren vars utkast (tee) laget spelar vidare från.`;
       renderHoleNav();
       renderSingleSelectGrid('teeGrid', 'tee');
       renderSingleSelectGrid('approach1Grid', 'approach1');
@@ -704,30 +861,37 @@
     }
 
     function renderLeaderboardTab() {
-      const { list, holesPlayed } = calculateStats();
-      document.getElementById('holesPlayedBadge').textContent = `${holesPlayed}/9 hål`;
+      const infoA = calculateTeamStats('A');
+      const infoB = calculateTeamStats('B');
+      document.getElementById('holesPlayedBadge').textContent =
+        `${state.teams.A.name}: ${infoA.holesPlayed}/9 • ${state.teams.B.name}: ${infoB.holesPlayed}/9`;
 
-      const podium = document.getElementById('podium');
-      podium.innerHTML = '';
-      list.slice(0, 3).forEach((p, idx) => {
-        const div = document.createElement('div');
-        div.className = 'podium-card' + (idx === 0 ? ' first' : '');
-        div.innerHTML = `
-          <div class="podium-rank">#${idx + 1}</div>
-          <div class="podium-name">${p.name}</div>
-          <div class="podium-pts">${p.points} p</div>
-        `;
-        podium.appendChild(div);
-      });
+      const compare = document.getElementById('teamCompare');
+      const aLeads = infoA.totalPoints > infoB.totalPoints;
+      const bLeads = infoB.totalPoints > infoA.totalPoints;
+      compare.innerHTML = `
+        <div class="compare-card ${aLeads ? 'winner' : ''}">
+          <div class="compare-label">${state.teams.A.name}</div>
+          <div class="compare-score">${infoA.totalPoints} p</div>
+        </div>
+        <div class="compare-card ${bLeads ? 'winner' : ''}">
+          <div class="compare-label">${state.teams.B.name}</div>
+          <div class="compare-score">${infoB.totalPoints} p</div>
+        </div>
+      `;
+
+      const combined = [...infoA.players, ...infoB.players].sort((a, b) =>
+        b.points - a.points || b.soloPutts - a.soloPutts || b.tee - a.tee || a.name.localeCompare(b.name, 'sv')
+      );
 
       const tbody = document.getElementById('leaderboardBody');
       tbody.innerHTML = '';
-      list.forEach((p, idx) => {
+      combined.forEach((p, idx) => {
         const tr = document.createElement('tr');
         if (idx === 0 && p.points > 0) tr.className = 'leader';
         tr.innerHTML = `
           <td>${idx + 1}</td>
-          <td>${p.name}</td>
+          <td>${p.name} <span class="team-tag ${p.teamKey}">${p.teamName}</span></td>
           <td class="num">${p.tee}</td>
           <td class="num">${p.approach}</td>
           <td class="num">${p.putts} (${p.soloPutts})</td>
@@ -738,9 +902,12 @@
     }
 
     function renderOverviewTab() {
+      const team = state.teams[state.activeTeam];
+      document.getElementById('overviewHolesTitle').textContent = `Hål-för-hål – ${team.name} (H1–H9)`;
+
       const list = document.getElementById('overviewList');
       list.innerHTML = '';
-      state.holes.forEach((h, i) => {
+      team.holes.forEach((h, i) => {
         const row = document.createElement('div');
         row.className = 'overview-row';
         const puttText = h.putts.length === 0
@@ -766,51 +933,101 @@
         list.appendChild(row);
       });
 
-      const editList = document.getElementById('playerEditList');
-      editList.innerHTML = '';
-      state.players.forEach((p, idx) => {
-        const row = document.createElement('div');
-        row.className = 'player-edit-row';
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = p;
-        input.addEventListener('change', () => {
-          const newName = input.value.trim();
-          if (!newName || state.players.includes(newName)) {
-            input.value = p;
-            return;
-          }
-          state.holes.forEach(h => {
-            if (h.tee === p) h.tee = newName;
-            if (h.approach1 === p) h.approach1 = newName;
-            if (h.approach2 === p) h.approach2 = newName;
-            h.putts = h.putts.map(x => x === p ? newName : x);
-          });
-          state.players[idx] = newName;
+      const config = document.getElementById('teamConfig');
+      config.innerHTML = '';
+      ['A', 'B'].forEach(key => {
+        const t = state.teams[key];
+        const box = document.createElement('div');
+        box.className = 'compare-card';
+        box.style.background = '#ffffff';
+
+        const nameRow = document.createElement('div');
+        nameRow.className = 'team-name-row';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = t.name;
+        nameInput.placeholder = 'Lagnamn';
+        nameInput.addEventListener('change', () => {
+          const v = nameInput.value.trim();
+          if (!v) return;
+          t.name = v;
           saveState();
-          renderOverviewTab();
-          showToast('Spelarnamn uppdaterat');
+          renderAll();
+          showToast('Lagnamn uppdaterat');
         });
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'btn btn-danger';
-        del.textContent = 'Ta bort';
-        del.addEventListener('click', () => {
-          if (state.players.length <= 2) return;
-          state.players.splice(idx, 1);
-          state.holes.forEach(h => {
-            if (h.tee === p) h.tee = null;
-            if (h.approach1 === p) h.approach1 = null;
-            if (h.approach2 === p) h.approach2 = null;
-            h.putts = h.putts.filter(x => x !== p);
+        nameRow.appendChild(nameInput);
+        box.appendChild(nameRow);
+
+        t.players.forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'player-edit-row';
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = p;
+          input.addEventListener('change', () => {
+            const newName = input.value.trim();
+            if (!newName || t.players.includes(newName)) {
+              input.value = p;
+              return;
+            }
+            t.holes.forEach(h => {
+              if (h.tee === p) h.tee = newName;
+              if (h.approach1 === p) h.approach1 = newName;
+              if (h.approach2 === p) h.approach2 = newName;
+              h.putts = h.putts.map(x => x === p ? newName : x);
+            });
+            t.players[idx] = newName;
+            saveState();
+            renderAll();
+            showToast('Spelarnamn uppdaterat');
           });
-          saveState();
-          renderOverviewTab();
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn btn-danger';
+          del.style.padding = '8px 10px';
+          del.textContent = '✕';
+          del.addEventListener('click', () => {
+            if (t.players.length <= 1) return;
+            t.players.splice(idx, 1);
+            t.holes.forEach(h => {
+              if (h.tee === p) h.tee = null;
+              if (h.approach1 === p) h.approach1 = null;
+              if (h.approach2 === p) h.approach2 = null;
+              h.putts = h.putts.filter(x => x !== p);
+            });
+            saveState();
+            renderAll();
+          });
+          row.appendChild(input);
+          row.appendChild(del);
+          box.appendChild(row);
         });
-        row.appendChild(input);
-        row.appendChild(del);
-        editList.appendChild(row);
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-secondary';
+        addBtn.style.marginTop = '4px';
+        addBtn.textContent = `+ Lägg till spelare i ${t.name}`;
+        addBtn.addEventListener('click', () => {
+          const name = prompt(`Ny spelare i ${t.name}:`);
+          if (!name) return;
+          const trimmed = name.trim();
+          if (!trimmed || t.players.includes(trimmed)) return;
+          t.players.push(trimmed);
+          saveState();
+          renderAll();
+        });
+        box.appendChild(addBtn);
+        config.appendChild(box);
       });
+    }
+
+    function renderAll() {
+      renderTeamSwitcher();
+      const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab || 'play';
+      if (activeTab === 'play') renderPlayTab();
+      if (activeTab === 'leaderboard') renderLeaderboardTab();
+      if (activeTab === 'overview') renderOverviewTab();
     }
 
     function switchTab(tabName) {
@@ -820,10 +1037,7 @@
       document.getElementById('tab-play').classList.toggle('hidden', tabName !== 'play');
       document.getElementById('tab-leaderboard').classList.toggle('hidden', tabName !== 'leaderboard');
       document.getElementById('tab-overview').classList.toggle('hidden', tabName !== 'overview');
-
-      if (tabName === 'play') renderPlayTab();
-      if (tabName === 'leaderboard') renderLeaderboardTab();
-      if (tabName === 'overview') renderOverviewTab();
+      renderAll();
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -831,7 +1045,7 @@
     });
 
     document.getElementById('toggleApproach2Btn').addEventListener('click', () => {
-      const hole = state.holes[state.currentHole];
+      const hole = state.teams[state.activeTeam].holes[state.currentHole];
       hole.showApproach2 = !hole.showApproach2;
       if (!hole.showApproach2) hole.approach2 = null;
       saveState();
@@ -857,10 +1071,13 @@
     });
 
     document.getElementById('copyBtn').addEventListener('click', () => {
-      const { list, holesPlayed } = calculateStats();
+      const infoA = calculateTeamStats('A');
+      const infoB = calculateTeamStats('B');
+      const combined = [...infoA.players, ...infoB.players].sort((a, b) => b.points - a.points);
       const lines = [
-        `ACEVE LUNCH SCRAMBLE (${holesPlayed}/9 hål) 🥏`,
-        ...list.map((p, i) => `${i + 1}. ${p.name}: ${p.points} p (Utslag: ${p.tee}, Inspel: ${p.approach}, Puttar: ${p.putts} [ensam: ${p.soloPutts}])`)
+        `ACEVE LUNCH SCRAMBLE (2 lag) 🥏`,
+        `${state.teams.A.name}: ${infoA.totalPoints} p (${infoA.holesPlayed}/9) | ${state.teams.B.name}: ${infoB.totalPoints} p (${infoB.holesPlayed}/9)`,
+        ...combined.map((p, i) => `${i + 1}. ${p.name} [${p.teamName}]: ${p.points} p (Utslag: ${p.tee}, Inspel: ${p.approach}, Puttar: ${p.putts} [ensam: ${p.soloPutts}])`)
       ];
       const text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -877,42 +1094,35 @@
     });
 
     document.getElementById('csvBtn').addEventListener('click', () => {
-      const { list } = calculateStats();
+      const infoA = calculateTeamStats('A');
+      const infoB = calculateTeamStats('B');
+      const combined = [...infoA.players, ...infoB.players].sort((a, b) => b.points - a.points);
       const rows = [
-        ['Placering', 'Spelare', 'Valda utslag (2p)', 'Valda inspel (1p)', 'Satta puttar', 'Varav ensamma (2p)', 'Totalpoäng'],
-        ...list.map((p, i) => [i + 1, p.name, p.tee, p.approach, p.putts, p.soloPutts, p.points])
+        ['Placering', 'Lag', 'Spelare', 'Valda utslag (2p)', 'Valda inspel (1p)', 'Satta puttar', 'Varav ensamma (2p)', 'Totalpoäng'],
+        ...combined.map((p, i) => [i + 1, p.teamName, p.name, p.tee, p.approach, p.putts, p.soloPutts, p.points])
       ];
       const csv = rows.map(r => r.join(';')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'ACEVE_LUNCH_SCRAMBLE.csv';
+      a.download = 'ACEVE_LUNCH_SCRAMBLE_2LAG.csv';
       a.click();
       URL.revokeObjectURL(url);
       showToast('CSV exporterad!');
     });
 
-    document.getElementById('addPlayerBtn').addEventListener('click', () => {
-      const name = prompt('Ange namn på ny spelare:');
-      if (!name) return;
-      const trimmed = name.trim();
-      if (!trimmed || state.players.includes(trimmed)) return;
-      state.players.push(trimmed);
-      saveState();
-      renderOverviewTab();
-    });
-
     document.getElementById('resetBtn').addEventListener('click', () => {
-      if (!confirm('Nollställa alla 9 hål?')) return;
-      state.holes = createEmptyHoles();
+      if (!confirm('Nollställa alla 9 hål för båda lagen?')) return;
+      state.teams.A.holes = createEmptyHoles();
+      state.teams.B.holes = createEmptyHoles();
       state.currentHole = 0;
       saveState();
-      renderOverviewTab();
-      showToast('Rundan nollställd');
+      renderAll();
+      showToast('Båda lagen nollställda');
     });
 
-    renderPlayTab();
+    renderAll();
   </script>
 </body>
 </html>
