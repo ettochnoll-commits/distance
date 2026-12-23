@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KorgAvstånd – GPS-mätare för Discgolf</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0f1c;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        /* Dölj scrollbar i dropdown/listor för renare mobilkänsla */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Mjuk pulserande effekt för GPS-indikator */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .gps-pulse::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: currentColor;
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        /* Egen stil för select-pilen */
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25em 1.25em;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- Header / Topbar -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <!-- App-logotyp & Titel -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-900/30">
+                    <!-- Enkel discgolfkorg SVG -->
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20"></path>
+                        <path d="M6 7h12"></path>
+                        <path d="M7 7l1 6h8l1-6"></path>
+                        <path d="M5 13h14"></path>
+                        <path d="M9 22h6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight leading-none text-white">KorgAvstånd</h1>
+                    <p class="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5">
+                        <span id="gpsStatusDot" class="relative inline-block w-2 h-2 rounded-full bg-amber-400 text-amber-400 gps-pulse"></span>
+                        <span id="headerGpsText">Söker GPS...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Högerkontroller: Simuleringsbadge & Inställningar -->
+            <div class="flex items-center gap-2">
+                <button id="simToggleBadge" onclick="toggleSimulationMode()" title="Växla simuleringsläge" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-all active:scale-95 bg-slate-900 border-slate-700 text-slate-400">
+                    Test: AV
+                </button>
+                <button onclick="openSettingsModal()" aria-label="Inställningar och Google Sheets" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:border-slate-600 transition-all active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Segmenterad flik-kontroll -->
+        <div class="max-w-lg mx-auto mt-3 p-1 bg-slate-900 rounded-xl border border-slate-800 grid grid-cols-2 gap-1">
+            <button id="tabMeasure" onclick="switchTab('measure')" class="py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-800 text-white shadow">
+                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                Mät avstånd
+            </button>
+            <button id="tabSave" onclick="switchTab('save')" class="py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Spara korg
+            </button>
+        </div>
+    </header>
+
+    <!-- Huvudinnehåll -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 py-5 flex flex-col gap-4">
+
+        <!-- Notifikationsbanner / Toast -->
+        <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center justify-between gap-3 transition-all">
+            <span id="toastMessage">Meddelande</span>
+            <button onclick="hideToast()" class="text-current opacity-70 hover:opacity-100 text-lg leading-none">&times;</button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VY 1: MÄT AVSTÅND (STANDARDVY)             -->
+        <!-- ========================================== -->
+        <section id="viewMeasure" class="flex flex-col gap-4">
+
+            <!-- Filter & Korgväljare -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="measureCourseFilter" class="text-xs font-bold uppercase tracking-wider text-slate-400">Välj korg (sorterad närmast först)</label>
+                    <select id="measureCourseFilter" onchange="renderBasketDropdown()" class="bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200 rounded-lg py-1 pl-2.5 pr-7 focus:outline-none focus:border-cyan-500">
+                        <option value="ALL">Alla banor</option>
+                    </select>
+                </div>
+
+                <select id="basketSelect" onchange="onBasketSelected()" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-cyan-500 text-white font-bold text-base rounded-xl py-3.5 pl-4 pr-10 focus:outline-none transition-colors">
+                    <option value="">Inga korgar sparade ännu...</option>
+                </select>
+            </div>
+
+            <!-- Huvudkort: Avståndsmätaren -->
+            <div id="distanceCard" class="relative overflow-hidden bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 shadow-2xl transition-colors duration-300">
+                <!-- Övre statusrad inuti kortet -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span id="zoneBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                        Ingen korg vald
+                    </span>
+                    <span id="selectedHoleInfo" class="text-xs font-semibold text-slate-400 truncate max-w-[160px]"></span>
+                </div>
+
+                <!-- Stor avståndssiffra -->
+                <div class="flex flex-col items-center justify-center py-4 text-center">
+                    <div class="flex items-baseline justify-center gap-1.5">
+                        <span id="distanceValue" class="text-7xl sm:text-8xl font-black tracking-tighter tabular-nums text-white">--</span>
+                        <span id="distanceUnit" class="text-2xl sm:text-3xl font-bold text-slate-400">m</span>
+                    </div>
+                    <p id="zoneSubtext" class="text-sm font-medium text-slate-400 mt-1">Välj en korg i listan ovan</p>
+                </div>
+
+                <!-- Detaljgrid: Höjdskillnad, GPS-noggrannhet, Riktning -->
+                <div class="grid grid-cols-3 gap-2.5 mt-4 pt-5 border-t border-slate-800/80">
+                    <!-- Höjdskillnad -->
+                    <div class="bg-slate-950/70 rounded-2xl p-3 text-center border border-slate-800/80">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Höjd (Δ)</span>
+                        <span id="elevationDiffText" class="block text-sm font-extrabold text-slate-200 leading-tight">--</span>
+                    </div>
+                    <!-- GPS-noggrannhet -->
+                    <div class="bg-slate-950/70 rounded-2xl p-3 text-center border border-slate-800/80">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">GPS</span>
+                        <span id="accuracyText" class="block text-sm font-extrabold text-slate-200 leading-tight">±-- m</span>
+                    </div>
+                    <!-- Riktning / Bäring -->
+                    <div class="bg-slate-950/70 rounded-2xl p-3 text-center border border-slate-800/80 flex flex-col items-center justify-center">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Riktning</span>
+                        <div class="flex items-center gap-1">
+                            <svg id="bearingArrow" class="w-4 h-4 text-cyan-400 transition-transform duration-300" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+                            </svg>
+                            <span id="bearingText" class="text-sm font-extrabold text-slate-200">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Knappar för vald korg (Uppdatera / Ta bort) -->
+                <div id="selectedBasketActions" class="hidden grid grid-cols-2 gap-2.5 mt-4">
+                    <button onclick="updateSelectedBasketLocation()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Uppdatera GPS
+                    </button>
+                    <button onclick="deleteSelectedBasket()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-red-950/80 border border-slate-700 hover:border-red-800/80 text-xs font-bold text-red-400 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        Ta bort korg
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tom vy / Snabbhjälp om inga korgar finns -->
+            <div id="emptyStateBox" class="hidden bg-slate-900/70 border border-dashed border-slate-700 rounded-2xl p-6 text-center">
+                <p class="text-slate-300 font-semibold text-sm">Inga korgar sparade ännu.</p>
+                <p class="text-slate-400 text-xs mt-1 mb-4">Gå till fliken "Spara korg" när du står vid en korg, eller aktivera testdata för att prova appen direkt.</p>
+                <button onclick="loadDemoDataAndEnableSim()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all active:scale-95">
+                    Ladda testdata (Domarringen, Uppsala)
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VY 2: SPARA KORG                           -->
+        <!-- ========================================== -->
+        <section id="viewSave" class="hidden flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col gap-5">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white">Registrera ny korg</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Ställ dig precis vid korgen och invänta bra GPS-noggrannhet innan du sparar.</p>
+                </div>
+
+                <!-- Välj bana + lägg till ny -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label for="saveCourseSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400">Bana</label>
+                        <button type="button" onclick="toggleNewCourseInput()" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors">
+                            + Lägg till ny bana
+                        </button>
+                    </div>
+                    <select id="saveCourseSelect" onchange="onSaveCourseChange()" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-cyan-500 text-white font-bold text-base rounded-xl py-3 pl-4 pr-10 focus:outline-none">
+                        <!-- Fylls av JS -->
+                    </select>
+
+                    <!-- Fält för ny bana (dolt som standard) -->
+                    <div id="newCourseBox" class="hidden flex gap-2 mt-1">
+                        <input id="newCourseInput" type="text" placeholder="T.ex. Ultuna eller Sunnersta" class="flex-1 bg-slate-950 border border-cyan-600/80 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40">
+                        <button type="button" onclick="addNewCourse()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold transition-all active:scale-95">
+                            Lägg till
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hålnummer Stepper -->
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Hålnummer</label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="stepHole(-1)" class="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-2xl font-bold text-white transition-all active:scale-95">−</button>
+                        <input id="holeNumberInput" type="number" min="1" max="99" value="1" class="flex-1 h-14 bg-slate-950 border-2 border-slate-700 focus:border-cyan-500 rounded-2xl text-center text-3xl font-black text-white tabular-nums focus:outline-none">
+                        <button type="button" onclick="stepHole(1)" class="w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-2xl font-bold text-white transition-all active:scale-95">+</button>
+                    </div>
+                </div>
+
+                <!-- Live GPS-statuskort -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Aktuell GPS-position</span>
+                        <span id="saveAccuracyBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">
+                            Väntar...
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <span class="text-slate-500 block">Latitud</span>
+                            <span id="saveLatText" class="font-mono font-bold text-slate-200">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">Longitud</span>
+                            <span id="saveLngText" class="font-mono font-bold text-slate-200">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">Höjd (m ö.h.)</span>
+                            <span id="saveAltText" class="font-mono font-bold text-slate-200">--</span>
+                        </div>
+                        <div class="flex items-end justify-end">
+                            <button type="button" onclick="refreshGpsOnce()" class="text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                Läs om GPS
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spara-knapp -->
+                <button type="button" onclick="saveCurrentBasket()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-black text-lg tracking-tight shadow-lg shadow-emerald-900/40 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    Spara korg här
+                </button>
+            </div>
+        </section>
+
+        <!-- Simuleringskontroller (visas endast när simuleringsläge är aktivt) -->
+        <div id="simControlPanel" class="hidden bg-indigo-950/60 border border-indigo-500/40 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Simuleringsläge (Testdata)</span>
+                <button onclick="clearDemoData()" class="text-[11px] font-bold text-indigo-300 hover:text-white underline">Stäng av & rensa</button>
+            </div>
+            <p class="text-[11px] text-indigo-200/80 mb-3">Testa olika avståndszoner mot Domarringen - Hål 1:</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="setSimPosition('c1')" class="py-2 px-2 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold active:scale-95">Inom C1 (7 m)</button>
+                <button onclick="setSimPosition('c2')" class="py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-bold active:scale-95">Inom C2 (15 m)</button>
+                <button onclick="setSimPosition('fairway')" class="py-2 px-2 rounded-xl bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 text-xs font-bold active:scale-95">Fairway (45 m)</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL: INSTÄLLNINGAR & GOOGLE SHEETS       -->
+    <!-- ========================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <h2 class="text-lg font-extrabold text-white">Inställningar & Google Sheets</h2>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white leading-none text-lg">&times;</button>
+            </div>
+
+            <div class="flex flex-col gap-5">
+                <!-- Google Apps Script URL -->
+                <div>
+                    <label for="sheetsUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Google Apps Script Web App URL</label>
+                    <input id="sheetsUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none">
+                    <button onclick="saveSettings()" class="mt-2 w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold transition-all active:scale-95">
+                        Spara URL
+                    </button>
+                </div>
+
+                <!-- Synk-knappar -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="syncFromGoogleSheets()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition-all active:scale-95">
+                        ⬇ Hämta från Sheet
+                    </button>
+                    <button onclick="pushAllToGoogleSheets()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition-all active:scale-95">
+                        ⬆ Skicka alla till Sheet
+                    </button>
+                </div>
+
+                <!-- CSV Backup -->
+                <div class="pt-3 border-t border-slate-800">
+                    <button onclick="exportCSV()" class="w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 transition-all active:scale-95">
+                        Ladda ner backup som CSV-fil
+                    </button>
+                </div>
+
+                <!-- Instruktion & Kod för Google Apps Script -->
+                <div class="pt-3 border-t border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Apps Script-kod (kopiera till ditt Sheet)</span>
+                        <button onclick="copyAppsScriptCode()" class="text-xs font-bold text-cyan-400 hover:text-cyan-300">Kopiera kod</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mb-2">Öppna ett nytt Google Sheet → <strong>Tillägg &gt; Apps Script</strong> → klistra in koden nedan → <strong>Implementera &gt; Ny implementering &gt; Webbapp</strong> (Åtkomst: <em>Alla</em>).</p>
+                    <pre id="appsScriptCodeBlock" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[10px] font-mono text-slate-300 overflow-x-auto max-h-40 select-all">function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
+  var data = [];
+  for (var i = 1; i < rows.length; i++) {
+    data.push({
+      id: String(rows[i][0]),
+      course: String(rows[i][1]),
+      hole: Number(rows[i][2]),
+      lat: Number(rows[i][3]),
+      lng: Number(rows[i][4]),
+      alt: rows[i][5] === "" ? null : Number(rows[i][5]),
+      accuracy: Number(rows[i][6]),
+      updatedAt: String(rows[i][7])
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["ID", "Bana", "Hål", "Latitud", "Longitud", "Höjd", "Noggrannhet", "Datum"]);
+  }
+  var payload = JSON.parse(e.postData.contents);
+  var items = Array.isArray(payload) ? payload : [payload];
+  var existing = sheet.getDataRange().getValues();
+  
+  items.forEach(function(item) {
+    var rowIndex = -1;
+    for (var i = 1; i < existing.length; i++) {
+      if (String(existing[i][1]) === String(item.course) && Number(existing[i][2]) === Number(item.hole)) {
+        rowIndex = i + 1;
+        break;
+      }
+    }
+    var rowData = [item.id, item.course, item.hole, item.lat, item.lng, item.alt === null ? "" : item.alt, item.accuracy, item.updatedAt];
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, rowData.length).setValues([rowData]);
+    } else {
+      sheet.appendRow(rowData);
+    }
+  });
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+
+                <!-- Testdata-knapp -->
+                <div class="pt-3 border-t border-slate-800 flex gap-2">
+                    <button onclick="loadDemoDataAndEnableSim(); closeSettingsModal();" class="flex-1 py-2.5 rounded-xl bg-indigo-900/60 hover:bg-indigo-800/80 border border-indigo-700/60 text-xs font-bold text-indigo-200 transition-all">
+                        Ladda testdata
+                    </button>
+                    <button onclick="clearAllData()" class="py-2.5 px-4 rounded-xl bg-red-950/60 hover:bg-red-900/80 border border-red-800/60 text-xs font-bold text-red-300 transition-all">
+                        Rensa allt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // KONSTANTER & STATE
+        // ==========================================
+        const STORAGE_KEYS = {
+            BASKETS: 'dg_poi_baskets_v1',
+            COURSES: 'dg_poi_courses_v1',
+            LAST_COURSE: 'dg_poi_last_course_v1',
+            SHEETS_URL: 'dg_poi_sheets_url_v1'
+        };
+
+        let baskets = [];
+        let courses = [];
+        let lastCourse = '';
+        let sheetsUrl = '';
+        let selectedBasketId = null;
+
+        // Live GPS state
+        let currentPos = null; // { lat, lng, alt, accuracy }
+        let watchId = null;
+        let isSimMode = false;
+
+        // Demodata (Domarringen i Uppsala, ungefärliga koordinater för test)
+        const DEMO_BASKETS = [
+            { id: 'demo_1', course: 'Domarringen (Test)', hole: 1, lat: 59.897500, lng: 17.648500, alt: 32, accuracy: 3, updatedAt: '2026-05-01T12:00:00Z' },
+            { id: 'demo_2', course: 'Domarringen (Test)', hole: 2, lat: 59.898120, lng: 17.649200, alt: 35, accuracy: 4, updatedAt: '2026-05-01T12:05:00Z' },
+            { id: 'demo_3', course: 'Domarringen (Test)', hole: 3, lat: 59.898650, lng: 17.648100, alt: 28, accuracy: 3, updatedAt: '2026-05-01T12:10:00Z' }
+        ];
+
+        // ==========================================
+        // INITIERING
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            refreshCourseUI();
+            renderBasketDropdown();
+            startGpsTracking();
+        });
+
+        function loadLocalData() {
+            try {
+                baskets = JSON.parse(localStorage.getItem(STORAGE_KEYS.BASKETS) || '[]');
+                courses = JSON.parse(localStorage.getItem(STORAGE_KEYS.COURSES) || '[]');
+                lastCourse = localStorage.getItem(STORAGE_KEYS.LAST_COURSE) || '';
+                sheetsUrl = localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || '';
+            } catch (e) {
+                baskets = [];
+                courses = [];
+            }
+
+            // Säkerställ att alla banor som finns i korgar också finns i banlistan
+            baskets.forEach(b => {
+                if (b.course && !courses.includes(b.course)) {
+                    courses.push(b.course);
+                }
+            });
+
+            if (sheetsUrl) {
+                document.getElementById('sheetsUrlInput').value = sheetsUrl;
+            }
+        }
+
+        function saveLocalData() {
+            localStorage.setItem(STORAGE_KEYS.BASKETS, JSON.stringify(baskets));
+            localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(courses));
+            if (lastCourse) localStorage.setItem(STORAGE_KEYS.LAST_COURSE, lastCourse);
+        }
+
+        // ==========================================
+        // GPS & GEOLOCATION
+        // ==========================================
+        function startGpsTracking() {
+            if (!('geolocation' in navigator)) {
+                updateGpsHeader('error', 'GPS stöds ej');
+                return;
+            }
+
+            if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+
+            watchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    if (isSimMode) return; // Ignorera riktig GPS i testläge
+                    currentPos = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        alt: pos.coords.altitude,
+                        accuracy: Math.round(pos.coords.accuracy)
+                    };
+                    onPositionUpdated();
+                },
+                (err) => {
+                    if (isSimMode) return;
+                    let msg = 'GPS-fel';
+                    if (err.code === 1) msg = 'GPS nekad';
+                    if (err.code === 2) msg = 'Ingen signal';
+                    if (err.code === 3) msg = 'Timeout';
+                    updateGpsHeader('error', msg);
+                },
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 1000,
+                    timeout: 15000
+                }
+            );
+        }
+
+        function refreshGpsOnce() {
+            if (isSimMode) {
+                showToast('Stäng av simuleringsläget för att läsa riktig GPS.', 'info');
+                return;
+            }
+            updateGpsHeader('searching', 'Läser GPS...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    currentPos = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        alt: pos.coords.altitude,
+                        accuracy: Math.round(pos.coords.accuracy)
+                    };
+                    onPositionUpdated();
+                    showToast(`GPS uppdaterad (±${currentPos.accuracy} m)`, 'success');
+                },
+                () => showToast('Kunde inte hämta GPS-position.', 'error'),
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function updateGpsHeader(status, text) {
+            const dot = document.getElementById('gpsStatusDot');
+            const label = document.getElementById('headerGpsText');
+            label.textContent = text;
+            dot.className = 'relative inline-block w-2 h-2 rounded-full';
+            if (status === 'good') {
+                dot.classList.add('bg-emerald-400', 'text-emerald-400');
+            } else if (status === 'ok') {
+                dot.classList.add('bg-amber-400', 'text-amber-400', 'gps-pulse');
+            } else if (status === 'sim') {
+                dot.classList.add('bg-indigo-400', 'text-indigo-400');
+            } else {
+                dot.classList.add('bg-red-500', 'text-red-500');
+            }
+        }
+
+        function onPositionUpdated() {
+            if (!currentPos) return;
+
+            if (isSimMode) {
+                updateGpsHeader('sim', `Simulerad GPS (±${currentPos.accuracy} m)`);
+            } else if (currentPos.accuracy <= 6) {
+                updateGpsHeader('good', `GPS ±${currentPos.accuracy} m`);
+            } else {
+                updateGpsHeader('ok', `GPS ±${currentPos.accuracy} m`);
+            }
+
+            // Uppdatera spara-vyn
+            document.getElementById('saveLatText').textContent = currentPos.lat.toFixed(6);
+            document.getElementById('saveLngText').textContent = currentPos.lng.toFixed(6);
+            document.getElementById('saveAltText').textContent = currentPos.alt !== null && currentPos.alt !== undefined ? `${Math.round(currentPos.alt)} m` : 'Ej tillgänglig';
+
+            const accBadge = document.getElementById('saveAccuracyBadge');
+            accBadge.textContent = `±${currentPos.accuracy} m`;
+            if (currentPos.accuracy <= 6) {
+                accBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            } else if (currentPos.accuracy <= 15) {
+                accBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else {
+                accBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40';
+            }
+
+            renderBasketDropdown();
+            updateDistanceDisplay();
+        }
+
+        // ==========================================
+        // BERÄKNINGAR (HAVERSINE & BÄRING)
+        // ==========================================
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // Jordens radie i meter
+            const toRad = x => x * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function calculateBearing(lat1, lon1, lat2, lon2) {
+            const toRad = x => x * Math.PI / 180;
+            const toDeg = x => x * 180 / Math.PI;
+            const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+            const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                      Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+            return (toDeg(Math.atan2(y, x)) + 360) % 360;
+        }
+
+        function getCompassDirection(deg) {
+            const dirs = ['N', 'NO', 'O', 'SO', 'S', 'SV', 'V', 'NV'];
+            return dirs[Math.round(deg / 45) % 8];
+        }
+
+        // ==========================================
+        // UI: FLIKAR & DROPDOWNS
+        // ==========================================
+        function switchTab(tab) {
+            const isMeasure = tab === 'measure';
+            document.getElementById('viewMeasure').classList.toggle('hidden', !isMeasure);
+            document.getElementById('viewSave').classList.toggle('hidden', isMeasure);
+
+            const tM = document.getElementById('tabMeasure');
+            const tS = document.getElementById('tabSave');
+            if (isMeasure) {
+                tM.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-800 text-white shadow';
+                tS.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+            } else {
+                tS.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-slate-800 text-white shadow';
+                tM.className = 'py-2.5 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+                suggestNextHole();
+            }
+        }
+
+        function refreshCourseUI() {
+            const filterSelect = document.getElementById('measureCourseFilter');
+            const saveSelect = document.getElementById('saveCourseSelect');
+
+            const prevFilter = filterSelect.value || 'ALL';
+            filterSelect.innerHTML = '<option value="ALL">Alla banor</option>';
+            saveSelect.innerHTML = '';
+
+            if (courses.length === 0) {
+                saveSelect.innerHTML = '<option value="">Lägg till en bana först...</option>';
+            }
+
+            courses.forEach(c => {
+                filterSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+                saveSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+            });
+
+            if (courses.includes(prevFilter)) filterSelect.value = prevFilter;
+            if (lastCourse && courses.includes(lastCourse)) {
+                saveSelect.value = lastCourse;
+            } else if (courses.length > 0) {
+                lastCourse = courses[0];
+                saveSelect.value = lastCourse;
+            }
+        }
+
+        function renderBasketDropdown() {
+            const select = document.getElementById('basketSelect');
+            const filterCourse = document.getElementById('measureCourseFilter').value;
+            const emptyBox = document.getElementById('emptyStateBox');
+
+            let list = baskets.slice();
+            if (filterCourse !== 'ALL') {
+                list = list.filter(b => b.course === filterCourse);
+            }
+
+            if (list.length === 0) {
+                select.innerHTML = '<option value="">Inga korgar sparade...</option>';
+                emptyBox.classList.remove('hidden');
+                selectedBasketId = null;
+                updateDistanceDisplay();
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+
+            // Beräkna avstånd och sortera närmast först
+            list = list.map(b => {
+                const dist = currentPos ? haversineDistance(currentPos.lat, currentPos.lng, b.lat, b.lng) : null;
+                return { ...b, dist };
+            });
+
+            if (currentPos) {
+                list.sort((a, b) => a.dist - b.dist);
+            } else {
+                list.sort((a, b) => a.course.localeCompare(b.course) || a.hole - b.hole);
+            }
+
+            // Behåll tidigare val om den fortfarande finns i listan, annars välj närmaste
+            if (!selectedBasketId || !list.some(b => b.id === selectedBasketId)) {
+                selectedBasketId = list[0].id;
+            }
+
+            select.innerHTML = list.map(b => {
+                const distStr = b.dist !== null ? ` (${Math.round(b.dist)} m)` : '';
+                const selectedAttr = b.id === selectedBasketId ? 'selected' : '';
+                return `<option value="${b.id}" ${selectedAttr}>${escapeHtml(b.course)} - Hål ${b.hole}${distStr}</option>`;
+            }).join('');
+
+            updateDistanceDisplay();
+        }
+
+        function onBasketSelected() {
+            selectedBasketId = document.getElementById('basketSelect').value;
+            updateDistanceDisplay();
+        }
+
+        function updateDistanceDisplay() {
+            const card = document.getElementById('distanceCard');
+            const badge = document.getElementById('zoneBadge');
+            const holeInfo = document.getElementById('selectedHoleInfo');
+            const valEl = document.getElementById('distanceValue');
+            const subEl = document.getElementById('zoneSubtext');
+            const elevEl = document.getElementById('elevationDiffText');
+            const accEl = document.getElementById('accuracyText');
+            const bearArrow = document.getElementById('bearingArrow');
+            const bearText = document.getElementById('bearingText');
+            const actions = document.getElementById('selectedBasketActions');
+
+            const basket = baskets.find(b => b.id === selectedBasketId);
+
+            if (!basket) {
+                valEl.textContent = '--';
+                badge.textContent = 'Ingen korg vald';
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700';
+                card.className = 'relative overflow-hidden bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 shadow-2xl transition-colors duration-300';
+                holeInfo.textContent = '';
+                subEl.textContent = 'Välj en korg i listan ovan';
+                elevEl.textContent = '--';
+                accEl.textContent = currentPos ? `±${currentPos.accuracy} m` : '±-- m';
+                bearText.textContent = '--';
+                actions.classList.add('hidden');
+                return;
+            }
+
+            holeInfo.textContent = `${basket.course} • Hål ${basket.hole}`;
+            actions.classList.remove('hidden');
+
+            if (!currentPos) {
+                valEl.textContent = '...';
+                subEl.textContent = 'Väntar på GPS-signal...';
+                accEl.textContent = '±-- m';
+                return;
+            }
+
+            const dist = Math.round(haversineDistance(currentPos.lat, currentPos.lng, basket.lat, basket.lng));
+            valEl.textContent = dist;
+            accEl.textContent = `±${currentPos.accuracy} m`;
+
+            // C1 / C2 / Fairway-styling
+            if (dist <= 10) {
+                badge.textContent = 'C1 (Inom 10 m)';
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/60';
+                card.className = 'relative overflow-hidden bg-gradient-to-b from-emerald-950/60 to-slate-900 border-2 border-emerald-500/70 rounded-3xl p-6 shadow-2xl shadow-emerald-950/40 transition-colors duration-300';
+                valEl.className = 'text-7xl sm:text-8xl font-black tracking-tighter tabular-nums text-emerald-400';
+                subEl.textContent = 'Inne i Cirkel 1 – Puttläge!';
+            } else if (dist <= 20) {
+                badge.textContent = 'C2 (10–20 m)';
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/60';
+                card.className = 'relative overflow-hidden bg-gradient-to-b from-amber-950/50 to-slate-900 border-2 border-amber-500/70 rounded-3xl p-6 shadow-2xl shadow-amber-950/40 transition-colors duration-300';
+                valEl.className = 'text-7xl sm:text-8xl font-black tracking-tighter tabular-nums text-amber-400';
+                subEl.textContent = 'Inne i Cirkel 2 (hopp-/step-putt tillåten)';
+            } else {
+                badge.textContent = 'Fairway / Utanför C2';
+                badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/50';
+                card.className = 'relative overflow-hidden bg-gradient-to-b from-slate-850 to-slate-900 border-2 border-slate-700 rounded-3xl p-6 shadow-2xl transition-colors duration-300';
+                valEl.className = 'text-7xl sm:text-8xl font-black tracking-tighter tabular-nums text-white';
+                subEl.textContent = `${dist - 20} m kvar till C2`;
+            }
+
+            // Höjdskillnad (Δ)
+            if (currentPos.alt !== null && currentPos.alt !== undefined && basket.alt !== null && basket.alt !== undefined) {
+                const diff = Math.round(basket.alt - currentPos.alt);
+                if (diff > 0) {
+                    elevEl.textContent = `+${diff} m uppför`;
+                    elevEl.className = 'block text-sm font-extrabold text-amber-300 leading-tight';
+                } else if (diff < 0) {
+                    elevEl.textContent = `${diff} m nedför`;
+                    elevEl.className = 'block text-sm font-extrabold text-cyan-300 leading-tight';
+                } else {
+                    elevEl.textContent = '±0 m (platt)';
+                    elevEl.className = 'block text-sm font-extrabold text-slate-200 leading-tight';
+                }
+            } else {
+                elevEl.textContent = 'Ej tillgänglig';
+                elevEl.className = 'block text-xs font-semibold text-slate-500 leading-tight';
+            }
+
+            // Bäring / Riktning
+            const bearing = calculateBearing(currentPos.lat, currentPos.lng, basket.lat, basket.lng);
+            bearArrow.style.transform = `rotate(${Math.round(bearing)}deg)`;
+            bearText.textContent = getCompassDirection(bearing);
+        }
+
+        // ==========================================
+        // SPARA, UPPDATERA & TA BORT KORGAR
+        // ==========================================
+        function toggleNewCourseInput() {
+            const box = document.getElementById('newCourseBox');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('newCourseInput').focus();
+            }
+        }
+
+        function addNewCourse() {
+            const input = document.getElementById('newCourseInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (!courses.includes(name)) {
+                courses.push(name);
+            }
+            lastCourse = name;
+            saveLocalData();
+            refreshCourseUI();
+            input.value = '';
+            document.getElementById('newCourseBox').classList.add('hidden');
+            suggestNextHole();
+            showToast(`Bana "${name}" tillagd!`, 'success');
+        }
+
+        function onSaveCourseChange() {
+            lastCourse = document.getElementById('saveCourseSelect').value;
+            localStorage.setItem(STORAGE_KEYS.LAST_COURSE, lastCourse);
+            suggestNextHole();
+        }
+
+        function suggestNextHole() {
+            const course = document.getElementById('saveCourseSelect').value;
+            if (!course) return;
+            const holes = baskets.filter(b => b.course === course).map(b => b.hole);
+            const next = holes.length > 0 ? Math.max(...holes) + 1 : 1;
+            document.getElementById('holeNumberInput').value = next;
+        }
+
+        function stepHole(delta) {
+            const input = document.getElementById('holeNumberInput');
+            const val = Math.max(1, (parseInt(input.value, 10) || 1) + delta);
+            input.value = val;
+        }
+
+        async function saveCurrentBasket() {
+            const course = document.getElementById('saveCourseSelect').value;
+            const hole = parseInt(document.getElementById('holeNumberInput').value, 10);
+
+            if (!course) {
+                showToast('Välj eller lägg till en bana först.', 'error');
+                return;
+            }
+            if (!hole || hole < 1) {
+                showToast('Ange ett giltigt hålnummer.', 'error');
+                return;
+            }
+            if (!currentPos) {
+                showToast('Ingen GPS-position ännu. Vänta en sekund.', 'error');
+                return;
+            }
+
+            const basketObj = {
+                id: `b_${Date.now()}`,
+                course,
+                hole,
+                lat: currentPos.lat,
+                lng: currentPos.lng,
+                alt: currentPos.alt !== null && currentPos.alt !== undefined ? Math.round(currentPos.alt) : null,
+                accuracy: currentPos.accuracy,
+                updatedAt: new Date().toISOString()
+            };
+
+            // Ersätt om samma bana + hål redan finns
+            const existingIdx = baskets.findIndex(b => b.course === course && b.hole === hole);
+            if (existingIdx >= 0) {
+                basketObj.id = baskets[existingIdx].id;
+                baskets[existingIdx] = basketObj;
+            } else {
+                baskets.push(basketObj);
+            }
+
+            lastCourse = course;
+            saveLocalData();
+            renderBasketDropdown();
+            suggestNextHole();
+            showToast(`Sparade ${course} – Hål ${hole} lokalt!`, 'success');
+
+            // Skicka till Google Sheets om URL är konfigurerad
+            if (sheetsUrl) {
+                try {
+                    await fetch(sheetsUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(basketObj)
+                    });
+                    showToast(`Synkade Hål ${hole} till Google Sheets!`, 'success');
+                } catch (e) {
+                    showToast('Sparad lokalt, men kunde inte nå Google Sheet.', 'error');
+                }
+            }
+        }
+
+        function updateSelectedBasketLocation() {
+            const basket = baskets.find(b => b.id === selectedBasketId);
+            if (!basket || !currentPos) {
+                showToast('Ingen aktiv GPS-signal för att uppdatera.', 'error');
+                return;
+            }
+            basket.lat = currentPos.lat;
+            basket.lng = currentPos.lng;
+            basket.alt = currentPos.alt !== null && currentPos.alt !== undefined ? Math.round(currentPos.alt) : null;
+            basket.accuracy = currentPos.accuracy;
+            basket.updatedAt = new Date().toISOString();
+            saveLocalData();
+            renderBasketDropdown();
+            showToast(`Uppdaterade koordinater för ${basket.course} Hål ${basket.hole}!`, 'success');
+
+            if (sheetsUrl) {
+                fetch(sheetsUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(basket)
+                }).catch(() => {});
+            }
+        }
+
+        function deleteSelectedBasket() {
+            const basket = baskets.find(b => b.id === selectedBasketId);
+            if (!basket) return;
+            baskets = baskets.filter(b => b.id !== selectedBasketId);
+            selectedBasketId = null;
+            saveLocalData();
+            renderBasketDropdown();
+            showToast(`Tog bort ${basket.course} Hål ${basket.hole}.`, 'info');
+        }
+
+        // ==========================================
+        // GOOGLE SHEETS & CSV
+        // ==========================================
+        function openSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            sheetsUrl = document.getElementById('sheetsUrlInput').value.trim();
+            localStorage.setItem(STORAGE_KEYS.SHEETS_URL, sheetsUrl);
+            showToast(sheetsUrl ? 'Google Sheets URL sparad!' : 'URL rensad.', 'success');
+        }
+
+        async function syncFromGoogleSheets() {
+            if (!sheetsUrl) {
+                showToast('Klistra in din Web App URL först.', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(sheetsUrl);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    baskets = data.filter(d => d.course && d.hole && !isNaN(d.lat) && !isNaN(d.lng));
+                    baskets.forEach(b => {
+                        if (!courses.includes(b.course)) courses.push(b.course);
+                    });
+                    saveLocalData();
+                    refreshCourseUI();
+                    renderBasketDropdown();
+                    showToast(`Hämtade ${baskets.length} korgar från Google Sheets!`, 'success');
+                }
+            } catch (e) {
+                showToast('Kunde inte hämta data. Kontrollera URL & behörighet.', 'error');
+            }
+        }
+
+        async function pushAllToGoogleSheets() {
+            if (!sheetsUrl) {
+                showToast('Klistra in din Web App URL först.', 'error');
+                return;
+            }
+            if (baskets.length === 0) {
+                showToast('Inga lokala korgar att skicka.', 'info');
+                return;
+            }
+            try {
+                await fetch(sheetsUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(baskets)
+                });
+                showToast(`Skickade ${baskets.length} korgar till Google Sheets!`, 'success');
+            } catch (e) {
+                showToast('Misslyckades med att skicka till Google Sheets.', 'error');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('appsScriptCodeBlock').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Apps Script-kod kopierad!', 'success');
+        }
+
+        function exportCSV() {
+            if (baskets.length === 0) {
+                showToast('Ingen data att exportera.', 'info');
+                return;
+            }
+            let csv = 'ID,Bana,Hål,Latitud,Longitud,Höjd,Noggrannhet,Datum\n';
+            baskets.forEach(b => {
+                csv += `${b.id},"${b.course}",${b.hole},${b.lat},${b.lng},${b.alt ?? ''},${b.accuracy},${b.updatedAt}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `korgavstand_backup_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // SIMULERINGSLÄGE & TESTDATA
+        // ==========================================
+        function toggleSimulationMode() {
+            if (!isSimMode) {
+                loadDemoDataAndEnableSim();
+            } else {
+                isSimMode = false;
+                document.getElementById('simToggleBadge').textContent = 'Test: AV';
+                document.getElementById('simToggleBadge').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-all active:scale-95 bg-slate-900 border-slate-700 text-slate-400';
+                document.getElementById('simControlPanel').classList.add('hidden');
+                showToast('Simuleringsläge avstängt.', 'info');
+                refreshGpsOnce();
+            }
+        }
+
+        function loadDemoDataAndEnableSim() {
+            isSimMode = true;
+            // Lägg till demokorgar om de inte redan finns
+            DEMO_BASKETS.forEach(db => {
+                if (!baskets.some(b => b.id === db.id)) {
+                    baskets.push({ ...db });
+                }
+                if (!courses.includes(db.course)) {
+                    courses.push(db.course);
+                }
+            });
+            lastCourse = DEMO_BASKETS[0].course;
+            selectedBasketId = DEMO_BASKETS[0].id;
+            saveLocalData();
+            refreshCourseUI();
+
+            document.getElementById('simToggleBadge').textContent = 'Test: PÅ';
+            document.getElementById('simToggleBadge').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-all active:scale-95 bg-indigo-600/30 border-indigo-400 text-indigo-200';
+            document.getElementById('simControlPanel').classList.remove('hidden');
+
+            setSimPosition('c1');
+        }
+
+        function setSimPosition(zone) {
+            const target = DEMO_BASKETS[0]; // Hål 1 på Domarringen
+            if (zone === 'c1') {
+                currentPos = { lat: target.lat - 0.000063, lng: target.lng, alt: 30, accuracy: 3 }; // ~7m, +2m uppför
+            } else if (zone === 'c2') {
+                currentPos = { lat: target.lat - 0.000135, lng: target.lng, alt: 35, accuracy: 4 }; // ~15m, -3m nedför
+            } else {
+                currentPos = { lat: target.lat - 0.000405, lng: target.lng, alt: 32, accuracy: 3 }; // ~45m, platt
+            }
+            selectedBasketId = target.id;
+            onPositionUpdated();
+        }
+
+        function clearDemoData() {
+            baskets = baskets.filter(b => !b.id.startsWith('demo_'));
+            courses = courses.filter(c => c !== 'Domarringen (Test)');
+            isSimMode = false;
+            document.getElementById('simToggleBadge').textContent = 'Test: AV';
+            document.getElementById('simToggleBadge').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-all active:scale-95 bg-slate-900 border-slate-700 text-slate-400';
+            document.getElementById('simControlPanel').classList.add('hidden');
+            saveLocalData();
+            refreshCourseUI();
+            renderBasketDropdown();
+            showToast('Testdata rensad.', 'info');
+        }
+
+        function clearAllData() {
+            baskets = [];
+            courses = [];
+            lastCourse = '';
+            selectedBasketId = null;
+            localStorage.removeItem(STORAGE_KEYS.BASKETS);
+            localStorage.removeItem(STORAGE_KEYS.COURSES);
+            localStorage.removeItem(STORAGE_KEYS.LAST_COURSE);
+            refreshCourseUI();
+            renderBasketDropdown();
+            closeSettingsModal();
+            showToast('All lokal data rensad.', 'info');
+        }
+
+        // ==========================================
+        // HJÄLPFUNKTIONER
+        // ==========================================
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const banner = document.getElementById('toastBanner');
+            const text = document.getElementById('toastMessage');
+            text.textContent = msg;
+
+            banner.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center justify-between gap-3 transition-all';
+            if (type === 'success') {
+                banner.classList.add('bg-emerald-950', 'border-emerald-500/60', 'text-emerald-200');
+            } else if (type === 'error') {
+                banner.classList.add('bg-red-950', 'border-red-500/60', 'text-red-200');
+            } else {
+                banner.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-100');
+            }
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 3200);
+        }
+
+        function hideToast() {
+            document.getElementById('toastBanner').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+    </script>
+</body>
+</html>
